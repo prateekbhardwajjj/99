@@ -1,0 +1,63 @@
+from psd_tools import PSDImage
+from psd_tools.api.layers import Group, SmartObjectLayer
+from PIL import Image
+
+# Load the PSD files
+master = PSDImage.open("11716.psd")
+psd = PSDImage.open("9356.psd")
+
+# Find the barcode layer in the master file
+barcode_layer = None
+barcode_object = None
+for layer in master:
+    if 'barcode' in layer.name.lower():
+        barcode_layer = layer
+        break  # Assuming there's only one barcode layer
+if not barcode_layer:
+    raise ValueError("No barcode layer found in master PSD.")
+
+for child in barcode_layer:
+    if child.kind == 'pixel' and 'vector' in child.name.lower():
+        barcode_object = child
+        break
+
+# Function to find smart object layers and their parents
+def find_smart_object_with_parent(layer, parent=None):
+    if isinstance(layer, SmartObjectLayer) and 'barcode' in layer.name.lower():
+        return parent, layer
+    if isinstance(layer, Group):
+        for child in layer:
+            result = find_smart_object_with_parent(child, parent=layer)
+            if result:
+                return result
+    return None
+
+# Search for the barcode smart object and its parent in the target PSD
+barcode_parent = None
+barcode_smart_layer = None
+
+for layer in psd:
+    result = find_smart_object_with_parent(layer)
+    if result:
+        barcode_parent, barcode_smart_layer = result
+        break
+
+if not barcode_smart_layer:
+    raise ValueError("No barcode smart object found in target PSD.")
+
+barcode_smart_layer.bbox = barcode_object.bbox
+
+# Remove the parent of the barcode layer
+if barcode_parent:
+    barcode_parent.delete_layer()
+
+barcode_layer.append(barcode_smart_layer)
+barcode_object.delete_layer()
+
+# Add the barcode layer from the master file
+psd.append(barcode_layer)
+
+# Save the modified PSD
+psd.save("9356_modified.psd")
+
+print("Barcode layer replaced successfully.")

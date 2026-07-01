@@ -1,0 +1,15 @@
+__pycache__/
+*.pyc
+.idea/
+
+# generated output, not source
+output_psds/
+skipped_cmyk_files/
+skipped_gap_files/
+
+# scratch test data pulled in from the team's server, not project source
+jsx/team_test/
+
+# excel lock files and runtime logs
+~$*.xlsx
+showcasepdf/logs/*.log
